@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { connectDB } from "@/lib/db";
-import { requireAdmin } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { getCategories } from "@/lib/categories";
 import User from "@/models/User";
 import Recipe from "@/models/Recipe";
@@ -8,7 +9,21 @@ import UsersTable from "./UsersTable";
 import CategoryManager from "./CategoryManager";
 
 export default async function AdminPage() {
-  const admin = await requireAdmin();
+  const admin = await requireUser();
+  if (admin.role !== "admin") {
+    return (
+      <main className="page container" style={{ maxWidth: 560 }}>
+        <div className="card stack">
+          <h1>Access denied</h1>
+          <p className="muted">You need an administrator account to view this page.</p>
+          <div>
+            <Link href="/dashboard" className="btn">Back to dashboard</Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   await connectDB();
 
   const [users, userCount, activeCount, recipeCount, planCount, categories] = await Promise.all([

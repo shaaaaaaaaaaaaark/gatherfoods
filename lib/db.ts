@@ -5,7 +5,12 @@ let cached = (global as any).mongoose ?? ((global as any).mongoose = { conn: nul
 
 export async function connectDB() {
   if (cached.conn) return cached.conn;
-  cached.promise ??= mongoose.connect(uri);
+  if (!cached.promise) {
+    cached.promise = mongoose.connect(uri).catch((err) => {
+      cached.promise = null;
+      throw err;
+    });
+  }
   cached.conn = await cached.promise;
   return cached.conn;
 }

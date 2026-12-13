@@ -4,6 +4,7 @@ export const recipeSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(120),
   instructions: z.string().trim().min(1, "Instructions are required"),
   categories: z.array(z.string().trim().min(1).max(40)).max(5, "Choose up to 5 categories").default([]),
+  tags: z.array(z.string().trim().min(1).max(30)).max(10, "Add up to 10 tags").default([]),
   status: z.enum(["draft", "saved"]).default("saved"),
   ingredients: z
     .array(

@@ -12,7 +12,7 @@ const schema = z.object({
 export async function POST(req: Request) {
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) {
-    return NextResponse.json({ error: "Email and password are required" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid email or password" }, { status: 400 });
   }
   const { email, password } = parsed.data;
 

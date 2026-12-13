@@ -17,6 +17,7 @@ export default function PlannerBoard({ weekStart, recipes, entries, todayIdx, ha
   const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editingCell, setEditingCell] = useState<string | null>(null);
   const titleOf = new Map(recipes.map((r) => [r.id, r.title]));
 
   async function add(day: number, slot: string, recipeId: string) {
@@ -29,6 +30,7 @@ export default function PlannerBoard({ weekStart, recipes, entries, todayIdx, ha
       body: JSON.stringify({ weekStart, day, slot, recipeId }),
     });
     if (!res.ok) setError((await res.json()).error ?? "Could not save");
+    setEditingCell(null);
     setBusy(false);
     router.refresh();
   }
@@ -38,6 +40,7 @@ export default function PlannerBoard({ weekStart, recipes, entries, todayIdx, ha
     setError("");
     const res = await fetch(`/api/mealplans/entries/${id}`, { method: "DELETE" });
     if (!res.ok) setError((await res.json()).error ?? "Could not remove");
+    setEditingCell(null);
     setBusy(false);
     router.refresh();
   }
@@ -48,6 +51,7 @@ export default function PlannerBoard({ weekStart, recipes, entries, todayIdx, ha
     setError("");
     const res = await fetch(`/api/mealplans?week=${encodeURIComponent(weekStart)}`, { method: "DELETE" });
     if (!res.ok) setError((await res.json()).error ?? "Could not delete meal plan");
+    setEditingCell(null);
     setBusy(false);
     router.refresh();
   }
@@ -73,15 +77,50 @@ export default function PlannerBoard({ weekStart, recipes, entries, todayIdx, ha
               <tr key={slot}>
                 <td className="slot-col">{slot}</td>
                 {DAYS.map((_, day) => {
+                  const key = `${day}-${slot}`;
                   const entry = entries.find((e) => e.day === day && e.slot === slot);
+                  const isEditing = editingCell === key;
                   return (
                     <td key={day}>
                       <div className="cell">
                         {entry ? (
-                          <div className="meal">
-                            <Link href={`/recipes/${entry.recipeId}`}>{titleOf.get(entry.recipeId)}</Link>
-                            <button onClick={() => remove(entry.id)} aria-label="Remove meal" disabled={busy}>✕</button>
-                          </div>
+                          <>
+                            <div className="meal">
+                              <Link href={`/recipes/${entry.recipeId}`}>{titleOf.get(entry.recipeId)}</Link>
+                              <span className="row" style={{ gap: "0.25rem", flexWrap: "nowrap" }}>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingCell(isEditing ? null : key)}
+                                  aria-label="Change meal"
+                                  title="Change recipe"
+                                  disabled={busy}
+                                >
+                                  ✎
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => remove(entry.id)}
+                                  aria-label="Remove meal"
+                                  title="Remove meal"
+                                  disabled={busy}
+                                >
+                                  ✕
+                                </button>
+                              </span>
+                            </div>
+                            {isEditing && (
+                              <select
+                                value={entry.recipeId}
+                                disabled={busy}
+                                onChange={(e) => add(day, slot, e.target.value)}
+                                aria-label={`Change ${slot} on ${DAYS[day]}`}
+                              >
+                                {recipes.map((r) => (
+                                  <option key={r.id} value={r.id}>{r.title}</option>
+                                ))}
+                              </select>
+                            )}
+                          </>
                         ) : (
                           <select
                             value=""
@@ -105,7 +144,7 @@ export default function PlannerBoard({ weekStart, recipes, entries, todayIdx, ha
         </table>
       </div>
       <div className="row no-print" style={{ justifyContent: "space-between", marginTop: "1rem" }}>
-        <Link href={`/shopping-list?week=${weekStart}`} className="btn">🛒 Shopping list for this week</Link>
+        <Link href={`/shopping-list?week=${weekStart}`} className="btn">🛒 Generate shopping list</Link>
         {(hasPlan || entries.length > 0) && (
           <button type="button" className="btn btn-danger btn-sm" onClick={deletePlan} disabled={busy}>
             Delete meal plan

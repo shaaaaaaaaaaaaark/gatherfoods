@@ -7,6 +7,7 @@ type Initial = {
   id?: string;
   title: string;
   categories: string[];
+  tags?: string[];
   instructions: string;
   status?: "draft" | "saved";
   ingredients: { name: string; quantity: number; unit: string }[];
@@ -22,6 +23,7 @@ export default function RecipeForm({
   const router = useRouter();
   const [title, setTitle] = useState(initial?.title ?? "");
   const [categories, setCategories] = useState<string[]>(initial?.categories ?? []);
+  const [tagsText, setTagsText] = useState((initial?.tags ?? []).join(", "));
   const [instructions, setInstructions] = useState(initial?.instructions ?? "");
   const [ings, setIngs] = useState<Ing[]>(
     initial?.ingredients.length
@@ -41,9 +43,18 @@ export default function RecipeForm({
   async function submitWithStatus(status: "draft" | "saved") {
     setError("");
     setBusy(true);
+    const tags = Array.from(
+      new Set(
+        tagsText
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean)
+      )
+    );
     const body = {
       title,
       categories,
+      tags,
       instructions,
       status,
       ingredients: ings
@@ -55,13 +66,17 @@ export default function RecipeForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+    if (res.status === 401) {
+      router.push("/login");
+      return;
+    }
     const data = await res.json();
     if (!res.ok) {
       setError(data.error ?? "Could not save the recipe");
       setBusy(false);
       return;
     }
-    router.push(initial?.id ? `/recipes/${initial.id}` : `/recipes/${data.id}`);
+    router.push(initial?.id ? `/recipes/${initial.id}` : "/recipes");
     router.refresh();
   }
 
@@ -75,6 +90,10 @@ export default function RecipeForm({
     if (!confirm("Discard this draft recipe?")) return;
     setBusy(true);
     const res = await fetch(`/api/recipes/${initial.id}`, { method: "DELETE" });
+    if (res.status === 401) {
+      router.push("/login");
+      return;
+    }
     if (res.ok) {
       router.push("/recipes");
       router.refresh();
@@ -112,6 +131,17 @@ export default function RecipeForm({
             );
           })}
         </div>
+      </div>
+
+      <div className="field">
+        <label htmlFor="tags">Tags (optional, comma-separated)</label>
+        <input
+          id="tags"
+          type="text"
+          value={tagsText}
+          onChange={(e) => setTagsText(e.target.value)}
+          placeholder="e.g. quick, spicy, budget"
+        />
       </div>
 
       <div className="field">

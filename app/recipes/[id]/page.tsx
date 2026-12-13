@@ -41,9 +41,10 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
         </div>
       </div>
 
-      {(recipe.categories ?? []).length > 0 && (
+      {((recipe.categories ?? []).length > 0 || (recipe.tags ?? []).length > 0) && (
         <div className="row" style={{ gap: "0.4rem", marginBottom: "1rem" }}>
-          {recipe.categories.map((c: string) => <span key={c} className="badge">{c}</span>)}
+          {(recipe.categories ?? []).map((c: string) => <span key={c} className="badge">{c}</span>)}
+          {(recipe.tags ?? []).map((t: string) => <span key={t} className="badge badge-gray">#{t}</span>)}
         </div>
       )}
 

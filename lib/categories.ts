@@ -21,15 +21,20 @@ async function ensureSeededCategories() {
   const count = await Category.countDocuments();
   if (count > 0) return;
 
-  await Category.bulkWrite(
-    DEFAULT_CATEGORIES.map((name) => ({
-      updateOne: {
-        filter: { name },
-        update: { $setOnInsert: { name } },
-        upsert: true,
-      },
-    }))
-  );
+  try {
+    await Category.bulkWrite(
+      DEFAULT_CATEGORIES.map((name) => ({
+        updateOne: {
+          filter: { name },
+          update: { $setOnInsert: { name } },
+          upsert: true,
+        },
+      })),
+      { ordered: false }
+    );
+  } catch (err: any) {
+    if (err?.code !== 11000) throw err;
+  }
 }
 
 export async function getCategories(): Promise<{ id: string; name: string }[]> {

@@ -22,6 +22,7 @@ export default async function EditRecipePage({ params }: { params: Promise<{ id:
     id,
     title: r.title as string,
     categories: (r.categories ?? []) as string[],
+    tags: (r.tags ?? []) as string[],
     instructions: r.instructions as string,
     status: (r.status === "draft" ? "draft" : "saved") as "draft" | "saved",
     ingredients: r.ingredients.map((i: any) => ({ name: i.name, quantity: i.quantity, unit: i.unit ?? "" })),
