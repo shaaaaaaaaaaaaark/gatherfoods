@@ -6,9 +6,10 @@ export default function LogoutButton() {
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
+    router.refresh();
   }
   return (
-    <button onClick={logout} className="border px-3 py-1 rounded">
+    <button onClick={logout} className="btn btn-outline btn-sm">
       Log out
     </button>
   );

@@ -1,53 +1,66 @@
-import { Suspense } from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import mongoose from "mongoose";
-import { notFound, redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import Recipe from "@/models/Recipe";
-import { getCurrentUser } from "@/lib/auth";
+import Post from "@/models/Post";
 import DeleteButton from "./DeleteButton";
 
-async function RecipeView({ params }: { params: Promise<{ id: string }> }) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
+export default async function RecipeDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser();
   const { id } = await params;
   if (!mongoose.isValidObjectId(id)) notFound();
 
   await connectDB();
-  // Ownership check: another user's recipe is treated as "not found"
-  const recipe = await Recipe.findOne({ _id: id, ownerId: user._id }).lean();
+  const recipe: any = await Recipe.findOne({ _id: id, ownerId: user._id }).lean();
   if (!recipe) notFound();
+  const isDraft = recipe.status === "draft";
+  const sharedPost: any = isDraft
+    ? null
+    : await Post.findOne({ authorId: user._id, sourceRecipeId: id }).select("_id").lean();
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <h1 className="text-2xl font-bold mb-4">{recipe.title}</h1>
+    <main className="page container" style={{ maxWidth: 760 }}>
+      <p className="small"><Link href="/recipes">← All recipes</Link></p>
+      <div className="page-head">
+        <div className="row">
+          <h1>{recipe.title}</h1>
+          {isDraft && <span className="badge badge-gray">Draft</span>}
+        </div>
+        <div className="row no-print">
+          {!isDraft && (
+            sharedPost ? (
+              <Link href={`/community/${sharedPost._id}`} className="btn btn-outline">Shared ✓ View post</Link>
+            ) : (
+              <Link href={`/community/new?recipe=${id}`} className="btn btn-outline">Share to community</Link>
+            )
+          )}
+          <Link href={`/recipes/${id}/edit`} className="btn btn-outline">{isDraft ? "Edit / Save" : "Edit"}</Link>
+          <DeleteButton id={id} />
+        </div>
+      </div>
 
-      <h2 className="font-semibold">Ingredients</h2>
-      <ul className="list-disc ml-6 mb-4">
-        {recipe.ingredients.map((ing: { name: string; quantity: number; unit: string }, i: number) => (
-          <li key={i}>
-            {ing.quantity} {ing.unit} {ing.name}
-          </li>
-        ))}
-      </ul>
+      {(recipe.categories ?? []).length > 0 && (
+        <div className="row" style={{ gap: "0.4rem", marginBottom: "1rem" }}>
+          {recipe.categories.map((c: string) => <span key={c} className="badge">{c}</span>)}
+        </div>
+      )}
 
-      <h2 className="font-semibold">Instructions</h2>
-      <p className="whitespace-pre-wrap mb-6">{recipe.instructions}</p>
-
-      <div className="flex gap-2 items-center">
-        <Link href={`/recipes/${id}/edit`} className="border px-3 py-1 rounded">Edit</Link>
-        <DeleteButton id={id} />
-        <Link href="/recipes" className="underline text-sm ml-auto">← All recipes</Link>
+      <div className="card stack">
+        <div>
+          <h2>Ingredients</h2>
+          <ul className="ing-list">
+            {recipe.ingredients.map((i: any, k: number) => (
+              <li key={k}><strong>{i.quantity} {i.unit}</strong> {i.name}</li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2>Instructions</h2>
+          <p className="instructions">{recipe.instructions}</p>
+        </div>
       </div>
     </main>
-  );
-}
-
-export default function RecipePage({ params }: { params: Promise<{ id: string }> }) {
-  return (
-    <Suspense fallback={<p className="p-6">Loading...</p>}>
-      <RecipeView params={params} />
-    </Suspense>
   );
 }

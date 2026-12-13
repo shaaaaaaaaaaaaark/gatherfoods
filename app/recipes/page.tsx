@@ -1,79 +1,71 @@
-import { Suspense } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
 import Recipe from "@/models/Recipe";
-import { getCurrentUser } from "@/lib/auth";
+import { getCategoryNames } from "@/lib/categories";
 
-// Stops special characters in the search box from being treated as a pattern
-const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-async function RecipeList({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-
-  const { q } = await searchParams;
+export default async function RecipesPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string }> }) {
+  const user = await requireUser();
+  const { q, category } = await searchParams;
   await connectDB();
 
+  const categories = await getCategoryNames();
   const filter: Record<string, unknown> = { ownerId: user._id };
-  if (q?.trim()) filter.title = { $regex: escapeRegex(q.trim()), $options: "i" };
-
-  const recipes = await Recipe.find(filter).sort({ updatedAt: -1 }).select("title ingredients").lean();
+  if (q?.trim()) filter.title = { $regex: q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" };
+  if (category && categories.includes(category)) filter.categories = category;
+  const recipes = await Recipe.find(filter).sort({ createdAt: -1 }).lean();
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">My recipes</h1>
-        <Link href="/recipes/new" className="bg-green-700 text-white px-3 py-1 rounded">
-          + New recipe
-        </Link>
+    <main className="page container">
+      <div className="page-head">
+        <div>
+          <h1>My recipes</h1>
+          <p>{recipes.length} {recipes.length === 1 ? "recipe" : "recipes"}{q ? ` matching "${q}"` : ""}</p>
+        </div>
+        <div className="row">
+          <Link href="/recipes/find" className="btn btn-outline">Find by ingredients</Link>
+          <Link href="/recipes/new" className="btn">+ New recipe</Link>
+        </div>
       </div>
 
-      <form method="GET" className="flex gap-2 mb-4">
-        <input
-          name="q"
-          defaultValue={q ?? ""}
-          placeholder="Search by title"
-          className="border p-2 rounded flex-1"
-        />
-        <button className="border px-3 rounded">Search</button>
-        {q && (
-          <Link href="/recipes" className="border px-3 rounded flex items-center">
-            Clear
-          </Link>
-        )}
+      <form className="row no-print" style={{ marginBottom: "0.9rem" }}>
+        {category && <input type="hidden" name="category" value={category} />}
+        <input type="text" name="q" defaultValue={q ?? ""} placeholder="Search recipes by title..." style={{ maxWidth: 360 }} />
+        <button className="btn btn-outline">Search</button>
+        {(q || category) && <Link href="/recipes" className="btn btn-ghost">Clear</Link>}
       </form>
 
+      <div className="row no-print" style={{ marginBottom: "1.25rem" }}>
+        <Link href={q ? `/recipes?q=${encodeURIComponent(q)}` : "/recipes"} className={`chip ${!category ? "on" : ""}`}>All</Link>
+        {categories.map((c) => (
+          <Link key={c} href={`/recipes?category=${encodeURIComponent(c)}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={`chip ${category === c ? "on" : ""}`}>{c}</Link>
+        ))}
+      </div>
+
       {recipes.length === 0 ? (
-        <p className="text-gray-600">
-          {q ? "No recipes match your search." : "You have no recipes yet. Create your first one!"}
-        </p>
+        <div className="empty">
+          <h3>{q ? "No recipes match your search" : "No recipes yet"}</h3>
+          <p>{q ? "Try a different title." : "Add your first recipe to get started."}</p>
+          {!q && <Link href="/recipes/new" className="btn">Add a recipe</Link>}
+        </div>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {recipes.map((r) => (
-            <li key={r._id.toString()}>
-              <Link href={`/recipes/${r._id}`} className="block border rounded p-3 hover:bg-gray-50">
-                <span className="font-semibold">{r.title}</span>
-                <span className="text-sm text-gray-600 ml-2">
-                  {r.ingredients.length} ingredient{r.ingredients.length === 1 ? "" : "s"}
-                </span>
-              </Link>
-            </li>
+        <div className="grid grid-3">
+          {recipes.map((r: any) => (
+            <Link key={String(r._id)} href={`/recipes/${r._id}`} className="card card-link">
+              <h3>{r.title}</h3>
+              <p className="muted small" style={{ marginBottom: "0.6rem" }}>
+                {r.ingredients.slice(0, 4).map((i: any) => i.name).join(", ")}
+                {r.ingredients.length > 4 ? "..." : ""}
+              </p>
+              <div className="row" style={{ gap: "0.35rem" }}>
+                {r.status === "draft" && <span className="badge badge-gray">Draft</span>}
+                {(r.categories ?? []).map((c: string) => <span key={c} className="badge">{c}</span>)}
+                <span className="badge badge-gray">{r.ingredients.length} ingredients</span>
+              </div>
+            </Link>
           ))}
-        </ul>
+        </div>
       )}
-
-      <p className="mt-6">
-        <Link href="/dashboard" className="underline text-sm">← Back to dashboard</Link>
-      </p>
     </main>
-  );
-}
-
-export default function RecipesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  return (
-    <Suspense fallback={<p className="p-6">Loading...</p>}>
-      <RecipeList searchParams={searchParams} />
-    </Suspense>
   );
 }

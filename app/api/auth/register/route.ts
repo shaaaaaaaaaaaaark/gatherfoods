@@ -23,11 +23,7 @@ export async function POST(req: Request) {
   }
 
   // role is never taken from the request: new accounts are always regular users
-  const user = await User.create({
-    name,
-    email,
-    passwordHash: await hashPassword(password),
-  });
+  const user = await User.create({ name, email, passwordHash: await hashPassword(password) });
 
   await createSession(user._id.toString(), user.role);
   return NextResponse.json({ ok: true });

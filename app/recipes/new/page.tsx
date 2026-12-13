@@ -1,24 +1,15 @@
-import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
+import { getCategoryNames } from "@/lib/categories";
 import RecipeForm from "../RecipeForm";
 
-async function NewRecipeContent() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
+export default async function NewRecipePage() {
+  await requireUser();
+  const availableCategories = await getCategoryNames();
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <h1 className="text-2xl font-bold mb-4">New recipe</h1>
-      <RecipeForm />
+    <main className="page container" style={{ maxWidth: 760 }}>
+      <div className="page-head"><div><h1>New recipe</h1><p>Add the ingredients and steps.</p></div></div>
+      <RecipeForm availableCategories={availableCategories} />
     </main>
-  );
-}
-
-export default function NewRecipePage() {
-  return (
-    <Suspense fallback={<p className="p-6">Loading...</p>}>
-      <NewRecipeContent />
-    </Suspense>
   );
 }
