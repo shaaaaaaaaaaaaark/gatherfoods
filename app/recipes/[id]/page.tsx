@@ -36,6 +36,7 @@ export default async function RecipeDetailPage({ params }: { params: Promise<{ i
               <Link href={`/community/new?recipe=${id}`} className="btn btn-outline">Share to community</Link>
             )
           )}
+          <a href={`/api/recipes/export?id=${id}`} className="btn btn-outline" download>Export CSV</a>
           <Link href={`/recipes/${id}/edit`} className="btn btn-outline">{isDraft ? "Edit / Save" : "Edit"}</Link>
           <DeleteButton id={id} />
         </div>

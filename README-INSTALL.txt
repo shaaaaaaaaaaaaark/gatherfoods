@@ -32,6 +32,10 @@ UPDATE 3: ANALYSIS SYNC (ADMIN CATEGORIES, DRAFTS, CLEAR PLAN)
     show a Draft badge in /recipes and are excluded from the planner, ingredient finder,
     and community sharing until saved.
   - Meal Planner (/planner): "Delete meal plan" button to clear a whole week's plan.
+  - Recipe CSV Import / Export (/recipes and /recipes/new):
+      * Export all/filtered recipes or individual recipes as CSV
+      * Import CSV on /recipes or /recipes/new to auto-fill all recipe form fields
+      * Bulk-import multi-recipe CSV files or download a sample CSV template
 
 UPDATE 2: CATEGORIES + COMMUNITY
   - Categories on recipes (pick up to 5), filter chips on /recipes

@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import Recipe from "@/models/Recipe";
 import { getCategoryNames } from "@/lib/categories";
+import ImportCsvControl from "./ImportCsvControl";
 
 export default async function RecipesPage({ searchParams }: { searchParams: Promise<{ q?: string; category?: string }> }) {
   const user = await requireUser();
@@ -15,6 +16,11 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
   if (category && categories.includes(category)) filter.categories = category;
   const recipes = await Recipe.find(filter).sort({ createdAt: -1 }).lean();
 
+  const exportParams = new URLSearchParams();
+  if (q?.trim()) exportParams.set("q", q.trim());
+  if (category && categories.includes(category)) exportParams.set("category", category);
+  const exportHref = exportParams.toString() ? `/api/recipes/export?${exportParams}` : "/api/recipes/export";
+
   return (
     <main className="page container">
       <div className="page-head">
@@ -22,10 +28,17 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
           <h1>My recipes</h1>
           <p>{recipes.length} {recipes.length === 1 ? "recipe" : "recipes"}{q ? ` matching "${q}"` : ""}</p>
         </div>
-        <div className="row">
+        <div className="row no-print">
           <Link href="/recipes/find" className="btn btn-outline">Find by ingredients</Link>
+          {recipes.length > 0 && (
+            <a href={exportHref} className="btn btn-outline" download>Export CSV</a>
+          )}
           <Link href="/recipes/new" className="btn">+ New recipe</Link>
         </div>
+      </div>
+
+      <div className="no-print" style={{ marginBottom: "1rem" }}>
+        <ImportCsvControl />
       </div>
 
       <form className="row no-print" style={{ marginBottom: "0.9rem" }}>
@@ -45,7 +58,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
       {recipes.length === 0 ? (
         <div className="empty">
           <h3>{q ? "No recipes match your search" : "No recipes yet"}</h3>
-          <p>{q ? "Try a different title." : "Add your first recipe to get started."}</p>
+          <p>{q ? "Try a different title." : "Add your first recipe or import a CSV to get started."}</p>
           {!q && <Link href="/recipes/new" className="btn">Add a recipe</Link>}
         </div>
       ) : (
